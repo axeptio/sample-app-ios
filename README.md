@@ -992,11 +992,12 @@ if let url = URL(string: "https://www.example.com"),
 ```
 
 #### Manual Token Addition
-You can also add the token yourself with `URLComponents`, using the `axeptioToken` and `keyAxeptioTokenQueryItem` properties. `axeptio_token` alone is enough for your website: its widget takes the project and the configuration from its own settings, not from the URL. Keep the URL's existing query items:
+You can also add the token yourself with `URLComponents`, using the `axeptioToken` and `keyAxeptioTokenQueryItem` properties. `axeptio_token` alone is enough for your website: its widget takes the project and the configuration from its own settings, not from the URL. Replace any `axeptio_token` the URL already carries, and keep its other query items:
 ```swift
 if let token = Axeptio.shared.axeptioToken,
    var urlComponents = URLComponents(string: "https://www.example.com") {
-    var queryItems = urlComponents.queryItems ?? []
+    var queryItems = (urlComponents.queryItems ?? [])
+        .filter { $0.name != Axeptio.shared.keyAxeptioTokenQueryItem }
     queryItems.append(URLQueryItem(name: Axeptio.shared.keyAxeptioTokenQueryItem, value: token))
     urlComponents.queryItems = queryItems
     let updatedURL = urlComponents.url
