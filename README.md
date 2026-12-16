@@ -965,7 +965,7 @@ Similarly, in Objective-C, you can call the clearConsent method on the shared Ax
 <br><br><br>
 ## Sharing Consent with Webviews
 
-The SDK can share the user's consent with your website, in both directions. It works for both services, **Brands** (`.brands`) and **Publishers** (`.publisherTcf`): the SDK appends the token and sends the consent proof whatever the service.
+The SDK can share the user's consent with your website, in both directions. It works for both services, **Brands** (`.brands`) and **Publishers** (`.publisherTcf`): the SDK appends the token and sends the consent proof for either service.
 
 The consent travels as a token in the `axeptio_token` URL parameter. The Axeptio widget on your website reads it and restores the consent saved in the app, so the banner does not show again.
 
@@ -992,7 +992,7 @@ if let url = URL(string: "https://www.example.com"),
 ```
 
 #### Manual Token Addition
-You can also add the token yourself with `URLComponents`, using the `axeptioToken` and `keyAxeptioTokenQueryItem` properties. Keep the URL's existing query items:
+You can also add the token yourself with `URLComponents`, using the `axeptioToken` and `keyAxeptioTokenQueryItem` properties. `axeptio_token` alone is enough for your website: its widget takes the project and the configuration from its own settings, not from the URL. Keep the URL's existing query items:
 ```swift
 if let token = Axeptio.shared.axeptioToken,
    var urlComponents = URLComponents(string: "https://www.example.com") {
