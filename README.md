@@ -171,10 +171,12 @@ git clone https://github.com/axeptio/sample-app-ios
 ```
 <br><br><br>
 ## Adding the SDK
-The package can be added to your project using either **CocoaPods** or **Swift Package Manager**. Both dependency managers for iOS and are supported by the Axeptio SDK.
+The package can be added to your project using either **CocoaPods** or **Swift Package Manager**. To install the LTS **2.5.2**, use [Swift Package Manager](#using-swift-package-manager): CocoaPods does not serve 2.5.2 yet (see below).
 
 ### Using CocoaPods
-If your project uses CocoaPods, you can easily add the Axeptio SDK by following these steps:
+> **CocoaPods trunk stops at 2.5.1.** 2.5.2, the LTS, is not published on CocoaPods, and 2.5.1 is deprecated. The line below installs 2.5.1, not the LTS. To install 2.5.2, use [Swift Package Manager](#using-swift-package-manager). This section will give a CocoaPods line for 2.5.2 once that install path is settled.
+
+If your project uses CocoaPods, you can add the Axeptio SDK by following these steps:
 ##### Prerequisites
 - Xcode version 16 or later
 - CocoaPods version compatible with XCFrameworks (latest version recommended), if you haven' already, install the latest version of [CocoaPods](https://guides.cocoapods.org/using/getting-started.html)
