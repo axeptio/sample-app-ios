@@ -38,8 +38,9 @@ Welcome to the Axeptio iOS SDK Samples project. This repository provides a compr
 14. [Show Consent Popup on Demand](#show-consent-popup-on-demand)
 15. [Clearing Consent from `UserDefaults`](#clearing-consent-from-userdefaults)
 16. [Sharing Consent with Webviews](#sharing-consent-with-webviews)
-    - [Manual Token Addition](#manual-token-addition)
-    - [Automatic Token Addition](#automatic-token-addition)
+    - [Conditions for a restore](#conditions-for-a-restore)
+    - [App to Web](#app-to-web)
+    - [Web to App](#web-to-app)
 17. [TCF Vendor Management APIs](#tcf-vendor-management-apis)
     - [Available TCF Vendor APIs](#available-tcf-vendor-apis)
     - [Real-Time Vendor Consent Monitoring](#real-time-vendor-consent-monitoring)
@@ -365,18 +366,11 @@ Axeptio.shared.initialize(
                                  cookiesVersion:@"<Your Cookies Version>"
                                      widgetType:WidgetTypeProduction];
 
-    // or with a token set from another device
-    [Axeptio.shared initializeWithTargetService:targetService
-                                       clientId:@"<Your Client ID>"
-                                 cookiesVersion:@"<Your Cookies Version>"
-                                     widgetType:WidgetTypeProduction
-                                          token:@"<Token>"];
-
     return YES;
 }
 ```
 
-**Note:** SDK 2.1.0+ parameters (widgetType, widgetPR, cookiesDurationDays, shouldUpdateCookiesDuration) are available in the Swift API. For Objective-C projects, refer to the SDK's Objective-C bridging headers for the complete API.
+**Note:** SDK 2.1.0+ parameters (token, widgetType, widgetPR, cookiesDurationDays, shouldUpdateCookiesDuration) are available in the Swift API. To pass a token from your website, call `configure(token:)` from Swift, see [Web to App](#web-to-app). For Objective-C projects, refer to the SDK's Objective-C bridging headers for the complete API.
 <br><br><br>
 
 ## Widget Environment Configuration (SDK 2.1.0+)
@@ -540,12 +534,6 @@ Verify that the SDK is properly initialized in the `AppDelegate.m` file with the
     [Axeptio.shared initializeWithTargetService:targetService
                                     clientId:@"<Your Client ID>"
                                 cookiesVersion:@"<Your Cookies Version>"];
-
-    // Optional: Initialize with a Token from another device
-    [Axeptio.shared initializeWithTargetService:targetService
-                                    clientId:@"<Your Client ID>"
-                                cookiesVersion:@"<Your Cookies Version>"
-                                          token:@"<Token>"];
 
     return YES;
 }
@@ -984,59 +972,62 @@ Similarly, in Objective-C, you can call the clearConsent method on the shared Ax
 <br><br><br>
 ## Sharing Consent with Webviews
 
-This functionality is available only for the **Publishers Service**. It allows you to pass the consent token to webviews or external URLs to maintain consistency across platforms. You can append the `axeptioToken` to any URL to share the user’s consent status.
-##### Key Points:
-- **Manual Approach:** Developers can append the `axeptioToken` and query item manually to any URL using the standard `URLComponents` method.
-- **Automatic Approach:** Use the `appendAxeptioTokenToURL` function to automatically append the token to any URL.
-- **Publisher's Service:** This feature is available only for the Publishers service in Axeptio.
-  
-### Manual Token Addition
-You can manually append the `axeptioToken` to any URL using the `axeptioToken` and `keyAxeptioTokenQueryItem` properties.
+The SDK can share the user's consent with your website, in both directions. It works for both services, **Brands** (`.brands`) and **Publishers** (`.publisherTcf`): the SDK appends the token and sends the consent proof for either service.
 
-#### Swift Implementation:
+The consent travels as a token in the `axeptio_token` URL parameter. The Axeptio widget on your website reads it and restores the consent saved in the app, so the banner does not show again.
+
+### Conditions for a restore
+A consent is restored only when all of these hold:
+- **Same project:** the app's `clientId` is your website's project ID.
+- **Same configuration:** the app's `cookiesVersion` names the cookie configuration your website loads. Two different configurations never match, even with the same token.
+- **Production:** the app uses `widgetType: .production`. The public widget does not read consents saved from the staging or pull-request widget.
+- **Not opt-out:** your website's consent mode is not `opt_out`. In that mode the widget does not restore from a token.
+
+`Axeptio.shared.axeptioToken` is `nil` until the user saves a consent in the app.
+
+### App to Web
+#### Automatic Token Addition
+`appendAxeptioTokenToURL(_:token:)` takes a `URL` and a non-optional token. It adds `axeptio_token`, and the `clientId` and `cookiesVersion` the SDK was initialized with. If the URL already carries these parameters, it replaces them and keeps the other ones.
 ```swift
-// Access the token and query item name
-let axeptioToken = Axeptio.shared.axeptioToken
-let keyAxeptioTokenQueryItem = Axeptio.shared.keyAxeptioTokenQueryItem
-
-// Append the token to the URL
-var urlComponents = URLComponents(string: "<Your URL>")
-urlComponents?.queryItems = [
-    URLQueryItem(name: keyAxeptioTokenQueryItem, value: axeptioToken)
-]
-
-// Construct the updated URL with the appended token
-let updatedURL = urlComponents?.url
+if let url = URL(string: "https://www.example.com"),
+   let token = Axeptio.shared.axeptioToken {
+    let updatedURL = Axeptio.shared.appendAxeptioTokenToURL(url, token: token)
+    // https://www.example.com?clientId=…&cookiesVersion=…&axeptio_token=…
+    // Load updatedURL in your WKWebView or SFSafariViewController.
+    print(updatedURL)
+}
 ```
 
-#### Objective-C Implementation:
-```objc
-// Access the token and query item name
-NSString *axeptioToken = [Axeptio.shared axeptioToken];
-NSString *keyAxeptioTokenQueryItem = [Axeptio.shared keyAxeptioTokenQueryItem];
-
-// Append the token to the URL
-NSURLComponents *urlComponents = [[NSURLComponents alloc] initWithString:@"<Your URL>"];
-urlComponents.queryItems = @[
-    [NSURLQueryItem queryItemWithName:keyAxeptioTokenQueryItem value:axeptioToken]
-];
-
-// Construct the updated URL with the appended token
-NSURL *updatedURL = urlComponents.URL;
-```
-### Automatic Token Addition
-Alternatively, you can use the `appendAxeptioTokenToURL` method to automatically append the token to the URL.
-
-#### Swift Implementation:
+#### Manual Token Addition
+You can also add the token yourself with `URLComponents`, using the `axeptioToken` and `keyAxeptioTokenQueryItem` properties. `axeptio_token` alone is enough for your website: its widget takes the project and the configuration from its own settings, not from the URL. Replace any `axeptio_token` the URL already carries, and keep its other query items:
 ```swift
-// Automatically append the consent token to the URL
-let updatedURL = Axeptio.shared.appendAxeptioTokenToURL("<Your URL>", token: Axeptio.shared.axeptioToken)
+if let token = Axeptio.shared.axeptioToken,
+   var urlComponents = URLComponents(string: "https://www.example.com") {
+    var queryItems = (urlComponents.queryItems ?? [])
+        .filter { $0.name != Axeptio.shared.keyAxeptioTokenQueryItem }
+    queryItems.append(URLQueryItem(name: Axeptio.shared.keyAxeptioTokenQueryItem, value: token))
+    urlComponents.queryItems = queryItems
+    let updatedURL = urlComponents.url
+    print(updatedURL as Any)
+}
 ```
-#### Objective-C Implementation:
-```objc
-// Automatically append the consent token to the URL
-NSURL *updatedURL = [Axeptio.shared appendAxeptioTokenToURL:@"<Your URL>" token:[Axeptio.shared axeptioToken]];
+
+### Web to App
+Pass the token of your website's visitor to `configure(token:)`, before `initialize(...)`. The widget in the app then restores the consent given on the website. The conditions above apply.
+
+Your website has to hand the token to the app, for example in a deep link. The Brands widget stores it as `$$token` in the `axeptio_cookies` cookie; the TCF widget stores it as `_ax_token` in `localStorage`.
+```swift
+func startAxeptio(tokenFromWebsite: String) {
+    Axeptio.shared.configure(token: tokenFromWebsite)
+    Axeptio.shared.initialize(
+        targetService: .brands,              // or .publisherTcf
+        clientId: "your-client-id",
+        cookiesVersion: "your-cookies-version"
+    )
+}
 ```
+
+> **Objective-C:** the `Axeptio` class is not exposed to Objective-C, so this section has Swift examples only.
 <br><br><br>
 ## TCF Vendor Management APIs
 
