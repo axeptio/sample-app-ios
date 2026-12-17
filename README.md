@@ -16,8 +16,8 @@ Welcome to the Axeptio iOS SDK Samples project. This repository provides a compr
 3. [SDK Version](#sdk-version)
 4. [Clone the repository](#clone-the-repository)
 5. [Adding the SDK](#adding-the-sdk)
-   - [Using CocoaPods](#using-cocoapods)
    - [Using Swift Package Manager](#using-swift-package-manager)
+   - [Migrating from CocoaPods to Swift Package Manager](#migrating-from-cocoapods-to-swift-package-manager)
 6. [Initializing the SDK](#initializing-the-sdk)
    - [Swift](#swift)
    - [Objective-C](#objective-c)
@@ -127,13 +127,13 @@ By following these instructions, you'll be able to generate a GitHub Access Toke
 ## Requirements
 The Axeptio iOS SDK is distributed as a pre-compiled binary package, delivered as an `XCFramework`. It supports iOS versions >= 15.
 
-> **Note:** The SDK supports iOS 15+. The sample apps in this repository target iOS 18, so the Podfile and Xcode examples below use 18.0 as a sample-app setting — not an SDK requirement. If your app targets iOS 15 or later, keep your own deployment target instead of copying the sample target verbatim.
+> **Note:** The SDK supports iOS 15+. The sample apps in this repository target iOS 18, so the Xcode examples below use 18.0 as a sample-app setting — not an SDK requirement. If your app targets iOS 15 or later, keep your own deployment target instead of copying the sample target verbatim.
 
 Before starting, make sure you have:
 
 - iOS >= 15 (SDK minimum requirement; this sample app targets iOS 18)
 - Xcode >= 16 (required for iOS 18 development)
-- CocoaPods or Swift Package Manager for dependency management.
+- Swift Package Manager for dependency management (CocoaPods stops at 2.5.1).
 
 **Note:** Please be aware that it is not possible to test a custom banner without an active and valid Axeptio plan. A valid Axeptio plan is required to configure and preview custom consent banners during development.
 
@@ -172,34 +172,7 @@ git clone https://github.com/axeptio/sample-app-ios
 ```
 <br><br><br>
 ## Adding the SDK
-The package can be added to your project using either **CocoaPods** or **Swift Package Manager**. To install the LTS **2.5.2**, use [Swift Package Manager](#using-swift-package-manager): CocoaPods does not serve 2.5.2 yet (see below).
-
-### Using CocoaPods
-> **CocoaPods trunk stops at 2.5.1.** 2.5.2, the LTS, is not published on CocoaPods, and 2.5.1 is deprecated. The line below installs 2.5.1, not the LTS. To install 2.5.2, use [Swift Package Manager](#using-swift-package-manager). This section will give a CocoaPods line for 2.5.2 once that install path is settled.
-
-If your project uses CocoaPods, you can add the Axeptio SDK by following these steps:
-##### Prerequisites
-- Xcode version 16 or later
-- CocoaPods version compatible with XCFrameworks (latest version recommended), if you haven' already, install the latest version of [CocoaPods](https://guides.cocoapods.org/using/getting-started.html)
-##### Steps
-- Open your `Podfile` in the root directory of your project
-```ruby
-source 'https://github.com/CocoaPods/Specs.git'
-platform :ios, '15.0'
-use_frameworks!
-
-target 'MyApp' do
-  pod 'AxeptioIOSSDK', '~> 2.5.0'
-end
-```
-- run the following command to install the dependency:
-```bash
-pod install
-```
-
-> `platform :ios, '15.0'` is the SDK's actual minimum. Set this to whatever your own app targets — this sample happens to target iOS 18, but that is a choice of the sample, not a requirement of the SDK.
->
-> Pre-release versions (`2.3.0-beta.1`, etc.) are **not published to CocoaPods**, since CocoaPods does not support semver pre-release identifiers. Use Swift Package Manager to evaluate a beta.
+Add the package with **Swift Package Manager**. CocoaPods trunk stops at 2.5.1: to install the LTS **2.5.2** from a CocoaPods project, see [Migrating from CocoaPods to Swift Package Manager](#migrating-from-cocoapods-to-swift-package-manager).
 
 ### Using Swift Package Manager
 To integrate the Axeptio iOS SDK into your Xcode project using Swift Package Manager, follow these steps:
@@ -221,6 +194,17 @@ dependencies: [
     .package(url: "https://github.com/axeptio/axeptio-ios-sdk.git", exact: "2.5.2")
 ]
 ```
+
+### Migrating from CocoaPods to Swift Package Manager
+CocoaPods trunk stops at 2.5.1, which is deprecated. To install the LTS 2.5.2, remove `pod 'AxeptioIOSSDK'` from your Podfile and add the Swift package `https://github.com/axeptio/axeptio-ios-sdk.git`, exact version `2.5.2`. CocoaPods and SPM can coexist in the same project.
+
+##### Steps
+- Remove the `pod 'AxeptioIOSSDK'` line from your `Podfile`, then run `pod install` so CocoaPods drops the SDK from the workspace. Keep your other pods.
+- Add the Swift package as described in [Using Swift Package Manager](#using-swift-package-manager), exact version `2.5.2`.
+- Keep opening the `.xcworkspace`: your remaining pods and the Swift package build together.
+
+> Pre-release versions (`2.3.0-beta.1`, etc.) were never published to CocoaPods. Use Swift Package Manager to evaluate a beta.
+
 <br><br><br>
 ## Initializing the SDK
 To initialize the Axeptio SDK in your iOS project, import the `AxeptioSDK` module into your `AppDelegate` and initialize the SDK with the appropriate configuration.
